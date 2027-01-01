@@ -42,3 +42,9 @@ label{font-weight:500}label input,label textarea,label select{display:block;widt
 dialog{max-width:340px;border:0;border-radius:18px;padding:20px;color:var(--ink);background:#fff}dialog::backdrop{background:rgba(11,19,40,.6)}
 @media(max-width:350px){#app{padding-inline:14px}.step .val{width:58px}}
 dialog h2{margin:0;font:700 30px/1.05 'Barlow Condensed',sans-serif}dialog ol{margin:0;padding-left:22px}dialog li{margin:6px 0}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:#fff;text-decoration:none;text-align:center;line-height:1.15}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile b{display:block;font:700 34px/1.05 'Barlow Condensed',sans-serif}.tile span{font-size:15px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:15px}th{font-weight:500;color:var(--mut)}th,td{padding:7px 0 7px 6px;text-align:right}th:first-child,td:first-child{text-align:left;padding-left:0}
+details{border-top:1px solid #D5DCE8}summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600;text-decoration:underline;list-style:none}summary::-webkit-details-marker{display:none}details form{padding-bottom:10px}
+fieldset{border:0;margin:0;padding:0}.check{display:flex;align-items:center;gap:12px;min-height:48px}label.check input{width:26px;height:26px;min-height:0;margin:0;accent-color:#14213D}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;max-width:90vw}
