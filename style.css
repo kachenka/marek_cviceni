@@ -45,3 +45,4 @@ label{font-weight:500}label input,label textarea{display:block;width:100%;min-he
 dialog{max-width:340px;border:0;border-radius:18px;padding:20px;color:var(--ink);background:#fff}dialog::backdrop{background:rgba(11,19,40,.6)}
 @media(max-width:350px){#app{padding-inline:14px}.step .val{width:58px}}
 .rest .video{background:var(--bl)}
+dialog h2{margin:0;font:700 30px/1.05 'Barlow Condensed',sans-serif}dialog ol{margin:0;padding-left:22px}dialog li{margin:6px 0}

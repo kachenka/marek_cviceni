@@ -5,4 +5,5 @@ Otevření souboru `index.html` přímo z disku nestačí, YouTube by videa nep�
 
 - `data.js`: knihovna cviků, videa a kresby
 - `app.js`: časovač, úprava cviků, kalendář
+- `install.js`: okno pro přidání na plochu telefonu
 - Nastavení, cviky a kalendář se ukládají jen v prohlížeči daného zařízení (localStorage).

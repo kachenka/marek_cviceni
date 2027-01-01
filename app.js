@@ -200,6 +200,7 @@ ${nx && (!plan || st) ? `<div class="b">Další trénink: ${long(nx).toLowerCase
 <div>${plural(S.ex.length, 'cvik', 'cviky', 'cviků')} po ${s.work} s, celé ${s.rounds}× dokola. Mezi cviky ${s.rest} s pauza, mezi sériemi ${s.pause} s.</div>
 <div class="card">${S.ex.map((x) => `<div class="row" style="padding:3px 0">${fig(x)}<div><div class="b">${esc(x.n)}</div><div class="m">${esc(x.m)}</div></div></div>`).join('')}</div>
 <div class="row sp"><a class="link" href="#videa">Videa cviků</a><a class="link" href="#upravit">Upravit cviky</a><a class="link" href="#kalendar">Kalendář</a></div>
+${Install.can() ? '<button class="link" data-a="install">Přidat aplikaci na plochu</button>' : ''}
 <div class="bottom col"><a href="#nastaveni" class="row sp blue" style="min-height:52px;padding:0 16px;border-radius:14px;text-decoration:none"><span>${series(s.rounds)}, celkem ${fmt(total())}</span><span style="text-decoration:underline">Změnit</span></a><button class="btn" data-a="start">Začít cvičit</button></div>`;
 }
 
@@ -294,6 +295,7 @@ function viewDone() {
 const go = (h) => { if (location.hash.slice(1) === h) render(); else location.hash = h; };
 const A = {
   start: startWorkout,
+  install: () => Install.open(),
   pause: () => { W.resume = false; setRun(!W.run); },
   skip: () => { W.left = 0; if (W.i + 1 >= W.ph.length) finish(); else enter(W.i + 1); },
   quit: () => { W.resume = W.run; setRun(false); $('#dlg').showModal(); },
