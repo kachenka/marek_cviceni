@@ -1,0 +1,109 @@
+{
+  "popis": "Cviky, odkazy na videa a výchozí nastavení. Po změně zvyš číslo verze v index.html.",
+  "vychozi": {
+    "serie": 3,
+    "cvikSekund": 30,
+    "pauzaMeziCviky": 10,
+    "pauzaMeziSeriemi": 30,
+    "zvuk": true,
+    "treninkoveDny": [
+      "st",
+      "ct",
+      "pa"
+    ],
+    "cviky": [
+      "row",
+      "press",
+      "halo",
+      "curl",
+      "bug",
+      "swing"
+    ]
+  },
+  "cviky": [
+    {
+      "id": "row",
+      "nazev": "Přítah v předklonu",
+      "posiluje": "záda, biceps",
+      "pokyn": "Rovná záda, kettlebell táhni k břichu.",
+      "video": "https://www.youtube.com/watch?v=vjM-TVScoao",
+      "animace": "row"
+    },
+    {
+      "id": "press",
+      "nazev": "Tlak vleže na zemi",
+      "posiluje": "hrudník, triceps",
+      "pokyn": "Lopatky drž na zemi a tlač přímo vzhůru.",
+      "video": "https://www.youtube.com/shorts/bcLoDQuB_KI",
+      "animace": "press"
+    },
+    {
+      "id": "halo",
+      "nazev": "Kroužení kolem hlavy",
+      "posiluje": "ramena, střed těla",
+      "pokyn": "Chvíli kruž doprava, chvíli doleva. Zpevni břicho a hlavu drž v klidu.",
+      "video": "https://www.youtube.com/watch?v=JWUpKNoYOjU",
+      "animace": "halo"
+    },
+    {
+      "id": "curl",
+      "nazev": "Bicepsový zdvih",
+      "posiluje": "ruce, předloktí",
+      "pokyn": "Lokty drž u těla a nehoupej se.",
+      "video": "https://www.youtube.com/watch?v=XfwEuk8I33k",
+      "animace": "curl"
+    },
+    {
+      "id": "bug",
+      "nazev": "Dead bug s kettlebellem",
+      "posiluje": "core, střed těla",
+      "pokyn": "Bedra tiskni k zemi a nohy střídej pomalu.",
+      "video": "https://www.youtube.com/shorts/7gR42h6zvIc",
+      "animace": "bug"
+    },
+    {
+      "id": "swing",
+      "nazev": "Kettlebell swing",
+      "posiluje": "hýždě, záda, střed těla",
+      "pokyn": "Pohyb vychází z boků, záda zůstávají rovná.",
+      "video": "https://www.youtube.com/shorts/wXZiKhhTNrA",
+      "animace": "swing"
+    },
+    {
+      "id": "press2",
+      "nazev": "Tlak nad hlavu",
+      "posiluje": "ramena, triceps",
+      "pokyn": "Zpevni břicho a neprohýbej se v bedrech.",
+      "video": "https://www.youtube.com/watch?v=MbBDsXTDPXc",
+      "animace": "press2"
+    },
+    {
+      "id": "twist",
+      "nazev": "Ruský twist",
+      "posiluje": "šikmé břišní svaly",
+      "pokyn": "Otáčej celý trup, nejen ruce.",
+      "video": "https://www.youtube.com/watch?v=PkGPokybYaU",
+      "animace": "twist"
+    },
+    {
+      "id": "squat",
+      "nazev": "Dřep s kettlebellem",
+      "posiluje": "nohy, střed těla",
+      "pokyn": "Kettlebell drž u hrudníku, paty na zemi.",
+      "video": "https://www.youtube.com/watch?v=C3qmbAFXCZo",
+      "animace": "squat"
+    },
+    {
+      "id": "dead",
+      "nazev": "Mrtvý tah",
+      "posiluje": "záda, hýždě",
+      "pokyn": "Zadek posuň dozadu, záda drž rovná.",
+      "video": "https://www.youtube.com/watch?v=OdCTnBKwVaw",
+      "animace": "dead"
+    }
+  ],
+  "vymenenaVidea": {
+    "Sci3lijQBmk": "https://www.youtube.com/watch?v=JWUpKNoYOjU",
+    "iY5ys5BqzH8": "https://www.youtube.com/shorts/7gR42h6zvIc"
+  }
+}

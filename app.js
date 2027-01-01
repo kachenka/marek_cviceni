@@ -7,20 +7,55 @@ const plural = (n, a, b, c) => n + ' ' + (n === 1 ? a : n > 1 && n < 5 ? b : c);
 const series = (n) => plural(n, 'série', 'série', 'sérií');
 
 // ---------- Data ----------
+// Cviky, odkazy a výchozí nastavení jsou v cviky.json. Vlastní data uživatele (kalendář, poznámky, úpravy)
+// jsou uložená v telefonu také jako JSON, v nastavení jdou stáhnout a zase načíst.
+const DATA = await fetch('cviky.json?v=' + window.APP_V).then((r) => { if (!r.ok) throw 0; return r.json(); }).catch(() => null);
+if (!DATA) { app.innerHTML = '<h1>Nepodařilo se načíst cviky</h1><div>Zkontroluj připojení a zkus to znovu.</div><a class="btn" href="">Zkusit znovu</a>'; throw new Error('cviky.json'); }
 const dkey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const parse = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const today = () => parse(dkey(new Date()));
-const DEF = () => ({
-  set: { rounds: 3, work: 30, rest: 10, pause: 30, sound: true }, days: [3, 4, 5], start: dkey(today()),
-  ex: LIB.slice(0, 6).map((x) => ({ ...x })), log: {}, plan: {},
-});
+function parseYT(url) {
+  const s = String(url || '').trim();
+  const m = s.match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})(?![\w-])/);
+  return m && { v: m[1], t: /\/shorts\//.test(s) ? 1 : 0 };
+}
+const ytUrl = (x) => !x.v ? '' : x.t ? 'https://www.youtube.com/shorts/' + x.v : 'https://www.youtube.com/watch?v=' + x.v;
+// n = název, m = co posiluje, cue = pokyn, v/t = video a zda je na výšku, f = animace
+const LIB = DATA.cviky.map((c) => ({ id: c.id, n: c.nazev, m: c.posiluje, cue: c.pokyn, ...(parseYT(c.video) || { v: '', t: 0 }), f: c.animace }));
+const SWAP = Object.fromEntries(Object.entries(DATA.vymenenaVidea || {}).map(([k, u]) => [k, parseYT(u)]));
+const DEF = () => {
+  const d = DATA.vychozi;
+  return {
+    set: { rounds: d.serie, work: d.cvikSekund, rest: d.pauzaMeziCviky, pause: d.pauzaMeziSeriemi, sound: d.zvuk },
+    days: d.treninkoveDny.map((x) => ['ne', 'po', 'ut', 'st', 'ct', 'pa', 'so'].indexOf(x)).filter((x) => x >= 0), start: dkey(today()),
+    ex: d.cviky.map((id) => LIB.find((x) => x.id === id)).filter(Boolean).map((x) => ({ ...x })), log: {}, plan: {},
+  };
+};
+const LIMIT = { rounds: [3, 10, 1], work: [10, 120, 5], rest: [0, 60, 5], pause: [0, 180, 5] };
+// Převezme data z telefonu nebo ze souboru a zahodí, co nedává smysl. Vrací null, když to nejsou naše data.
+function clean(o) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.ex)) return null;
+  const S = DEF(), day = /^\d{4}-\d{2}-\d{2}$/, txt = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', obj = (v) => v && typeof v === 'object' ? Object.entries(v) : [];
+  const ex = o.ex.filter((x) => x && typeof x.n === 'string' && x.n.trim()).slice(0, 50).map((x) => {
+    const own = LIB.find((l) => l.id === x.id), y = { id: txt(x.id, 40) || 'c0', n: txt(x.n, 60), m: txt(x.m, 60), cue: txt(x.cue, 160), v: /^[\w-]{11}$/.test(x.v) ? x.v : '', t: x.t ? 1 : 0 };
+    y.f = own ? own.f : Anim.has(x.f) && x.f2 ? x.f : 'none'; if (x.f2) y.f2 = 1;
+    return { ...y, ...(SWAP[y.v] || {}) };
+  });
+  if (!ex.length) return null;
+  S.ex = ex;
+  for (const k in LIMIT) { const v = Math.round(Number(o.set && o.set[k])); if (Number.isFinite(v)) S.set[k] = Math.min(LIMIT[k][1], Math.max(LIMIT[k][0], v)); }
+  if (o.set && typeof o.set.sound === 'boolean') S.set.sound = o.set.sound;
+  if (Array.isArray(o.days)) { const d = [...new Set(o.days)].filter((x) => Number.isInteger(x) && x >= 0 && x < 7); if (d.length) S.days = d; }
+  if (day.test(o.start)) S.start = o.start;
+  for (const [k, v] of obj(o.log)) if (day.test(k) && v && ['done', 'miss', ''].includes(v.s)) { S.log[k] = { s: v.s }; if (v.note) S.log[k].note = txt(v.note, 500); }
+  for (const [k, v] of obj(o.plan)) if (day.test(k)) S.plan[k] = !!v;
+  return S;
+}
 let S = DEF();
-try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.ex) && o.ex.length) S = { ...S, ...o, set: { ...S.set, ...o.set } }; } catch {}
-S.ex = S.ex.map((x) => VIDEO_SWAP[x.v] ? { ...x, ...VIDEO_SWAP[x.v], a: 0, b: 0 } : x);
+try { S = clean(JSON.parse(localStorage.getItem(KEY))) || S; } catch {}
 let saveFailed = false;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); saveFailed = false; } catch { saveFailed = true; } };
 save();
-const LIMIT = { rounds: [3, 10, 1], work: [10, 120, 5], rest: [0, 60, 5], pause: [0, 180, 5] };
 const total = (r = S.set.rounds) => { const n = S.ex.length, s = S.set; return r * n * s.work + r * (n - 1) * s.rest + (r - 1) * s.pause; };
 
 const DNY = ['Neděle', 'Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota'];
@@ -34,65 +69,12 @@ const weekDone = (d) => weekOf(d).filter((x) => status(x) === 'done').length;
 const of = (n) => ([1, 5, 6].includes(n) ? ' z ' : ' ze ') + n;
 const weekText = (d) => weekDone(d) + of(S.days.length);
 
-// ---------- Video ----------
-function parseYT(url) {
-  const s = url.trim();
-  const m = s.match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})(?![\w-])/);
-  return m && { v: m[1], t: /\/shorts\//.test(s) ? 1 : 0 };
-}
-const ytUrl = (x) => !x.v ? '' : x.t ? 'https://www.youtube.com/shorts/' + x.v : 'https://www.youtube.com/watch?v=' + x.v;
-const fig = (x, cls = 'fig') => `<svg class="${cls}" viewBox="30 10 240 185" aria-hidden="true"><path d="M34 191H266" stroke="#9AA8C0" stroke-width="3"/>${FIG[x.f] || FIG.curl}</svg>`;
-// Ukázka v Claude cizí přehrávače blokuje, místo videa tam je kresba.
-const DEMO = !!window.KB_DEMO, DEMO_TXT = 'V ukázce video nehraje, tady bude přehrávač';
-const embed = (x) => DEMO ? `<div class="video ${x.t ? 'tall' : ''}"><div class="fb">${fig(x, '')}<span>${DEMO_TXT}</span></div></div>` : `<div class="video ${x.t ? 'tall' : ''}"><iframe title="Video: ${esc(x.n)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/${x.v}?autoplay=1&playsinline=1&rel=0${x.a ? '&start=' + x.a : ''}${x.b ? '&end=' + x.b : ''}"></iframe></div>`;
-
-let apiWait = null;
-function ytApi() {
-  return apiWait ||= new Promise((ok, no) => {
-    if (window.YT && YT.Player) return ok();
-    window.onYouTubeIframeAPIReady = ok;
-    const s = document.createElement('script');
-    s.src = 'https://www.youtube.com/iframe_api';
-    s.onerror = () => { apiWait = null; s.remove(); no(); };
-    document.head.append(s);
-  });
-}
-// Jeden přehrávač na celý trénink: ztlumený, hraje ve smyčce úsek od x.a do x.b.
-const P = { yt: null, ready: false, x: null, bad: new Set() };
-function fallback(text) { const f = $('#fb'); if (f) { f.hidden = false; f.style.display = ''; $('#fbt').textContent = text; } }
-function showVideo(x) {
-  P.x = x;
-  const box = $('#video'); if (!box) return;
-  box.className = 'video' + (x.t ? ' tall' : '');
-  $('#fbf').innerHTML = fig(x, '');
-  if (!x.v) { if (P.ready) P.yt.stopVideo(); return fallback('Cvik nemá video'); }
-  if (DEMO) return fallback(DEMO_TXT);
-  if (P.bad.has(x.v)) return fallback('Video se nepodařilo přehrát');
-  fallback('Video se načítá');
-  if (P.ready) { uncover(x); return P.yt.loadVideoById({ videoId: x.v, startSeconds: x.a || 0 }); }
-  if (P.yt) return;
-  ytApi().then(() => {
-    if (P.yt || !$('#yt')) return;
-    const first = P.x; if (!first.v) return;
-    P.yt = new YT.Player('yt', {
-      width: '100%', height: '100%', videoId: first.v,
-      playerVars: { autoplay: 1, mute: 1, playsinline: 1, rel: 0, start: first.a || 0, origin: location.origin },
-      events: {
-        onReady: () => { P.ready = true; P.yt.mute(); if (P.x.v !== first.v) showVideo(P.x); else { uncover(P.x); P.yt.playVideo(); } },
-        onStateChange: (e) => {
-          if (e.data === 1) { const f = $('#fb'); if (f && P.x.v) f.style.display = 'none'; if (W && !W.run) P.yt.pauseVideo(); }
-          if (e.data === 0 && W && W.run) replay();
-        },
-        onAutoplayBlocked: () => { const f = $('#fb'); if (f) f.style.display = 'none'; },
-        onError: () => { P.bad.add(P.x.v); fallback('Video se nepodařilo přehrát'); },
-      },
-    });
-  }).catch(() => fallback('Video se nenačetlo, zkontroluj připojení'));
-}
-// Když telefon samočinné přehrání zablokuje, po chvíli odkryj přehrávač, ať jde pustit ťuknutím.
-const uncover = (x) => setTimeout(() => { const f = $('#fb'); if (f && P.ready && P.x === x && !P.bad.has(x.v)) f.style.display = 'none'; }, 5000);
-const replay = () => { P.yt.seekTo(P.x.a || 0, true); P.yt.playVideo(); };
-function dropVideo() { try { P.yt && P.yt.destroy(); } catch {} P.yt = null; P.ready = false; P.x = null; P.bad.clear(); }
+// ---------- Ukázka cviku ----------
+const fig = (x) => Anim.still(x.f, 'fig');
+const link = (x) => x.v ? `<a class="link" href="${ytUrl(x)}" target="_blank" rel="noopener" data-a="video">Video na YouTube</a>` : '';
+const noAnim = (x) => x.f === 'none' ? 'Vlastní cvik nemá animaci' : '';
+const showAnim = (x) => { Anim.play($('#stage'), x.f, 'Ukázka cviku: ' + esc(x.n)); $('#cap').textContent = noAnim(x); };
+const STAGE = '<div class="stage"><div id="stage"></div><div id="cap" class="cap"></div></div>';
 
 // ---------- Zvuk a displej ----------
 let audio = null, lock = null;
@@ -126,8 +108,8 @@ function startWorkout() {
 function viewWorkout() {
   if (!W) return go('');
   app.innerHTML = `<div class="row sp b"><span id="ser"></span><span id="rem"></span></div><div class="bars" id="bars" aria-hidden="true"></div>
-<div class="video" id="video"><div id="yt"></div><div class="fb" id="fb"><div id="fbf" style="flex:1;min-height:0;width:100%;display:flex"></div><span id="fbt"></span></div></div>
-<div><div class="soft" id="kind" aria-live="polite"></div><h1 id="name" style="font-size:36px"></h1><div class="soft" id="cue" style="margin-top:6px"></div></div>
+${STAGE}
+<div><div class="soft" id="kind" aria-live="polite"></div><h1 id="name" style="font-size:36px"></h1><div class="soft" id="cue" style="margin-top:6px"></div><div id="vid"></div></div>
 <div class="row" style="align-items:flex-end"><div class="clock" id="clock" role="timer"></div><div style="font-size:18px" id="of"></div></div>
 <div class="soft" id="next"></div>
 <div class="bottom col"><div class="two"><button class="btn line" data-a="pause" id="pb">Pozastavit</button><button class="btn" data-a="skip" id="sk">Další</button></div><button class="link soft" style="align-self:center" data-a="quit">Ukončit trénink</button></div>
@@ -149,7 +131,7 @@ function enter(i, keep) {
   $('#of').textContent = p.t === 'work' ? 'z ' + p.s + ' s' : 'do začátku cviku';
   $('#next').textContent = p.t !== 'work' ? '' : !after ? 'Poslední cvik!' : after.t === 'work' ? 'Potom: ' + S.ex[n.e].n : 'Potom: ' + after.s + ' s pauza, ' + S.ex[n.e].n;
   $('#sk').textContent = rest ? 'Přeskočit' : 'Další'; $('#sk').className = rest ? 'btn ink' : 'btn';
-  const show = p.r + ':' + p.e; if (W.shown !== show) { W.shown = show; showVideo(x); }
+  const show = p.r + ':' + p.e; if (W.shown !== show) { W.shown = show; showAnim(x); $('#vid').innerHTML = link(x); }
   if (!keep) { if (p.t === 'work') { beep(1050, 0.4); navigator.vibrate?.(200); } else if (p.t !== 'prep') { beep(520, 0.18); beep(520, 0.18, 0.25); navigator.vibrate?.([80, 80, 80]); } }
   paint();
 }
@@ -166,17 +148,16 @@ function tick() {
   while (W.left <= 0) { if (W.i + 1 >= W.ph.length) return finish(); enter(W.i + 1); }
   const c = Math.ceil(W.left);
   if (c <= 3 && c !== W.beeped) { W.beeped = c; beep(760, 0.09); }
-  if (P.ready && P.x && P.x.b) { try { if (P.yt.getCurrentTime() >= P.x.b) replay(); } catch {} }
   paint();
 }
 function setRun(on) {
   if (!W || W.run === on) return;
   W.run = on; W.at = performance.now(); if (on) { W.resume = false; unlockAudio(); }
   const b = $('#pb'); if (b) b.textContent = on ? 'Pozastavit' : 'Pokračovat';
-  if (P.ready) try { on ? P.yt.playVideo() : P.yt.pauseVideo(); } catch {}
+  Anim.run(on);
   keepAwake(on);
 }
-function stopWorkout() { if (W) clearInterval(W.int); W = null; keepAwake(false); dropVideo(); }
+function stopWorkout() { if (W) clearInterval(W.int); W = null; keepAwake(false); Anim.stop(); }
 function finish() {
   doneInfo = { r: S.set.rounds, n: S.ex.length, t: total() };
   beep(660, 0.2); beep(880, 0.2, 0.2); beep(1100, 0.5, 0.4);
@@ -200,14 +181,15 @@ function viewHome() {
 ${nx && (!plan || st) ? `<div class="b">Další trénink: ${long(nx).toLowerCase()}</div>` : ''}
 <div>${plural(S.ex.length, 'cvik', 'cviky', 'cviků')} po ${s.work} s, celé ${s.rounds}× dokola. Mezi cviky ${s.rest} s pauza, mezi sériemi ${s.pause} s.</div>
 <div class="card">${S.ex.map((x) => `<div class="row" style="padding:3px 0">${fig(x)}<div><div class="b">${esc(x.n)}</div><div class="m">${esc(x.m)}</div></div></div>`).join('')}</div>
-<div class="row sp"><a class="link" href="#videa">Videa cviků</a><a class="link" href="#upravit">Upravit cviky</a><a class="link" href="#kalendar">Kalendář</a></div>
+<div class="row sp"><a class="link" href="#videa">Ukázky cviků</a><a class="link" href="#upravit">Upravit cviky</a><a class="link" href="#kalendar">Kalendář</a></div>
 ${Install.can() ? '<button class="link" data-a="install">Přidat aplikaci na plochu</button>' : ''}
 <div class="bottom col"><a href="#nastaveni" class="row sp blue" style="min-height:52px;padding:0 16px;border-radius:14px;text-decoration:none"><span>${series(s.rounds)}, celkem ${fmt(total())}</span><span style="text-decoration:underline">Změnit</span></a><button class="btn" data-a="start">Začít cvičit</button></div>`;
 }
 
 let open = -1;
 function viewVideos() {
-  app.innerHTML = `${back()}<h1>Cviky a videa</h1><div class="col" style="gap:8px">${S.ex.map((x, i) => `<div class="card" style="padding:6px 14px"><button class="row" style="width:100%;min-height:58px;border:0;background:none;padding:0;text-align:left" data-a="open" data-v="${i}" aria-expanded="${open === i}">${fig(x)}<span class="grow"><span class="b" style="display:block">${esc(x.n)}</span><span class="m">${esc(x.m)}</span></span><span class="b" style="text-decoration:underline">${x.v ? open === i ? 'Zavřít' : 'Přehrát' : 'Bez videa'}</span></button>${open === i && x.v ? `<div style="padding:6px 0 8px">${embed(x)}${x.cue ? `<div style="margin-top:8px">${esc(x.cue)}</div>` : ''}</div>` : ''}</div>`).join('')}</div>`;
+  app.innerHTML = `${back()}<h1>Ukázky cviků</h1><div class="col" style="gap:8px">${S.ex.map((x, i) => `<div class="card" style="padding:6px 14px"><button class="row" style="width:100%;min-height:58px;border:0;background:none;padding:0;text-align:left" data-a="open" data-v="${i}" aria-expanded="${open === i}">${fig(x)}<span class="grow"><span class="b" style="display:block">${esc(x.n)}</span><span class="m">${esc(x.m)}</span></span><span class="b" style="text-decoration:underline">${open === i ? 'Zavřít' : 'Ukázat'}</span></button>${open === i ? `<div style="padding:6px 0 4px">${STAGE}${x.cue ? `<div style="margin-top:8px">${esc(x.cue)}</div>` : ''}${link(x)}</div>` : ''}</div>`).join('')}</div>`;
+  if (S.ex[open]) showAnim(S.ex[open]);
 }
 
 const unit = { rounds: '', work: ' s', rest: ' s', pause: ' s' };
@@ -220,6 +202,7 @@ function viewSettings() {
 <div class="chips">${[3, 4, 5].map((r) => `<button data-a="rounds" data-v="${r}" aria-pressed="${r === s.rounds}">${series(r)}<br>${fmt(total(r))}</button>`).join('')}</div>
 <div class="card col"><div class="b">Obvyklé tréninkové dny</div><div class="chips">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button data-a="wday" data-v="${d}" aria-pressed="${S.days.includes(d)}" aria-label="${DNY[d]}">${DNY[d].slice(0, 2)}</button>`).join('')}</div><div class="m">Jeden konkrétní trénink přesuneš v kalendáři.</div></div>
 <label class="row sp" style="min-height:44px"><span class="b">Zvukové signály</span><input type="checkbox" id="sound" ${s.sound ? 'checked' : ''} style="width:28px;height:28px;min-height:0;margin:0;accent-color:#14213D"></label>
+<div class="card col"><div class="b">Záloha dat</div><div class="m">Kalendář, poznámky, cviky i nastavení v jednom souboru JSON. Hodí se při přechodu na jiný telefon nebo adresu.</div><div class="two"><button class="btn line" data-a="export">Stáhnout</button><button class="btn line" data-a="import">Načíst</button></div><input type="file" id="file" accept=".json,application/json" hidden><div id="imp" role="status"></div></div>
 <a class="btn bottom" href="#">Hotovo</a>`;
 }
 
@@ -228,10 +211,10 @@ function viewEdit() {
   const n = S.ex.length;
   app.innerHTML = `${back()}<h1>Úprava cviků</h1>${warn()}<div class="row sp blue" style="border-radius:14px;padding:10px 16px"><span class="b">${plural(n, 'cvik', 'cviky', 'cviků')}, ${series(S.set.rounds)}</span><span style="font:700 36px/1 'Barlow Condensed',sans-serif">${fmt(total())}</span></div>
 <div class="col" style="gap:6px">${S.ex.map((x, i) => `<div class="row" style="background:#fff;border-radius:14px;padding:8px 10px 8px 14px;gap:5px"><button class="link grow" style="line-height:1.2;overflow-wrap:anywhere" data-a="edit" data-v="${i}">${esc(x.n)}</button>${sq('move', 'Posunout nahoru: ' + x.n, 'up', !i, i + ',-1')}${sq('move', 'Posunout dolů: ' + x.n, 'down', i === n - 1, i + ',1')}${sq('swap', 'Vyměnit: ' + x.n, 'swap', false, i)}${sq('del', 'Odebrat: ' + x.n, 'del', n === 1, i)}</div>`).join('')}</div>
-<div class="m">Ťuknutím na název změníš popis nebo video cviku.</div>
+<div class="m">Ťuknutím na název změníš popis, animaci nebo odkaz na video.</div>
 <div class="bottom col"><button class="btn line" data-a="add">Přidat cvik</button><a class="btn" href="#">Hotovo</a></div>`;
 }
-const form = (x, btn, adv) => `<form class="col" id="exf" novalidate><label>Název<input id="f-n" maxlength="60" value="${esc(x.n)}"></label><label>Co posiluje (nepovinné)<input id="f-m" maxlength="60" value="${esc(x.m)}"></label><label>Odkaz na video z YouTube (nepovinné)<input id="f-v" type="url" inputmode="url" value="${esc(ytUrl(x))}"></label>${adv ? `<label>Pokyn při cvičení (nepovinné)<textarea id="f-c" rows="2" maxlength="160">${esc(x.cue)}</textarea></label><div class="two"><label>Video od sekundy<input id="f-a" type="number" inputmode="numeric" min="0" value="${x.a || ''}"></label><label>do sekundy<input id="f-b" type="number" inputmode="numeric" min="0" value="${x.b || ''}"></label></div><div class="m">Tenhle úsek se bude při cvičení opakovat dokola.</div>` : ''}<div class="err" id="f-e" role="alert"></div><button class="btn ink">${btn}</button></form>`;
+const form = (x, btn, adv) => `<form class="col" id="exf" novalidate><label>Název<input id="f-n" maxlength="60" value="${esc(x.n)}"></label><label>Co posiluje (nepovinné)<input id="f-m" maxlength="60" value="${esc(x.m)}"></label>${LIB.some((l) => l.id === x.id) ? '' : `<label>Animace<select id="f-f"><option value="">Bez animace</option>${LIB.map((l) => `<option value="${l.f}" ${x.f === l.f ? 'selected' : ''}>Stejný pohyb jako ${esc(l.n)}</option>`).join('')}</select></label>`}<label>Odkaz na video z YouTube (nepovinné)<input id="f-v" type="url" inputmode="url" value="${esc(ytUrl(x))}"></label>${adv ? `<label>Pokyn při cvičení (nepovinné)<textarea id="f-c" rows="2" maxlength="160">${esc(x.cue)}</textarea></label>` : ''}<div class="err" id="f-e" role="alert"></div><button class="btn ink">${btn}</button></form>`;
 function viewPick() {
   const used = new Set(S.ex.map((x) => x.id)), free = LIB.filter((x) => !used.has(x.id));
   app.innerHTML = `${back('upravit')}<h1>${pickAt < 0 ? 'Přidat cvik' : 'Vyměnit cvik'}</h1>
@@ -249,11 +232,10 @@ app.addEventListener('submit', (ev) => {
   if (!n) return err('Napiš název cviku.');
   if (!y) return err('Tohle nevypadá jako odkaz na video z YouTube.');
   const edit = location.hash === '#cvik', old = edit ? S.ex[editAt] : null;
-  const x = { ...(old || { id: 'c' + Date.now(), f: 'curl' }), n, m: val('#f-m'), ...y };
+  const x = { ...(old || { id: 'c' + Date.now() }), n, m: val('#f-m'), ...y };
+  if ($('#f-f')) { x.f = val('#f-f') || 'none'; if (x.f === 'none') delete x.f2; else x.f2 = 1; }
   if (edit) {
-    const a = Math.max(0, parseInt(val('#f-a'), 10) || 0), b = Math.max(0, parseInt(val('#f-b'), 10) || 0);
-    if (b && b <= a) return err('Konec úseku musí být později než začátek.');
-    Object.assign(x, { a, b, cue: val('#f-c') }); S.ex[editAt] = x;
+    Object.assign(x, { cue: val('#f-c') }); S.ex[editAt] = x;
   } else put(x);
   save(); go('upravit');
 });
@@ -320,6 +302,16 @@ const A = {
   },
   mv: () => { C.mv = true; C.msg = ''; }, mvno: () => { C.mv = false; },
   mark: (v) => { const o = S.log[C.sel] || {}; if (o.s === v) { if (o.note) S.log[C.sel] = { ...o, s: '' }; else delete S.log[C.sel]; } else S.log[C.sel] = { ...o, s: v }; save(); },
+  video: () => { if (W) setRun(false); },
+  export: async () => {
+    const name = 'kettlebell-' + dkey(today()) + '.json', blob = new Blob([JSON.stringify({ aplikace: 'kettlebell', ...S }, null, 2)], { type: 'application/json' });
+    const file = new File([blob], name, { type: blob.type }), touch = matchMedia('(pointer: coarse)').matches;
+    if (touch && navigator.canShare?.({ files: [file] })) { try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  },
+  import: () => $('#file').click(),
+  impyes: () => { S = pending; pending = null; save(); render(); $('#imp').textContent = 'Data jsou načtená.'; },
+  impno: () => { pending = null; $('#imp').textContent = ''; },
   tickoff: () => { const k = dkey(today()); S.log[k] = { ...S.log[k], s: 'done' }; save(); calTo(k); go('kalendar'); },
 };
 const RERENDER = new Set(['open', 'step', 'rounds', 'wday', 'move', 'del', 'mon', 'cal', 'mv', 'mvno', 'mark']);
@@ -327,6 +319,16 @@ app.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, v = b.dataset.v; A[a](v);
   if (RERENDER.has(a)) { render(); app.querySelector(`[data-a="${a}"][data-v="${v ?? ''}"]:not(:disabled)`)?.focus({ preventScroll: true }); }
+});
+let pending = null;
+app.addEventListener('change', async (ev) => {
+  if (ev.target.id !== 'file') return;
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  let o = null; try { if (f.size < 2e6) o = clean(JSON.parse(await f.text())); } catch {}
+  if (!$('#imp')) return;
+  if (!o) { $('#imp').innerHTML = '<div class="err">V souboru nejsou data z téhle aplikace.</div>'; return; }
+  pending = o;
+  $('#imp').innerHTML = `<div class="col"><div>V souboru je ${plural(o.ex.length, 'cvik', 'cviky', 'cviků')} a ${plural(Object.keys(o.log).length, 'zápis', 'zápisy', 'zápisů')} v kalendáři. Nahradí všechno, co je teď v telefonu.</div><div class="two"><button class="btn" data-a="impyes">Nahradit</button><button class="btn line" data-a="impno">Nechat být</button></div></div>`;
 });
 app.addEventListener('input', (ev) => {
   if (ev.target.id === 'note') { S.log[C.sel].note = ev.target.value; save(); }
@@ -336,6 +338,7 @@ const V = { '': viewHome, videa: viewVideos, nastaveni: viewSettings, upravit: v
 function render() {
   const h = location.hash.slice(1);
   if (h !== 'trenink' && W) stopWorkout();
+  if (h !== 'trenink') Anim.stop();
   document.body.className = ''; (V[h] || viewHome)();
 }
 window.addEventListener('hashchange', () => { open = -1; if (location.hash !== '#kalendar') C.mv = false; render(); scrollTo(0, 0); });

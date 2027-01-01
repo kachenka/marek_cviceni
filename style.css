@@ -24,7 +24,7 @@ a,.link{color:inherit;font-weight:600;text-decoration:underline}
 .step .val{width:72px;text-align:center;font:700 26px 'Barlow Condensed',sans-serif}
 .chips{display:flex;gap:6px}.chips button{flex:1;min-height:48px;padding:4px 0;border:0;border-radius:12px;background:#fff;font-weight:600;line-height:1.25}
 .chips button[aria-pressed=true]{background:var(--ink);color:#fff}.card .chips button[aria-pressed=false]{background:var(--bg)}
-label{font-weight:500}label input,label textarea{display:block;width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:2px solid #7C8AA8;border-radius:12px;background:#fff;color:var(--ink);font-size:16px;resize:none}
+label{font-weight:500}label input,label textarea,label select{display:block;width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:2px solid #7C8AA8;border-radius:12px;background:#fff;color:var(--ink);font-size:16px;resize:none}
 .err{color:#9C2A00;font-weight:600}.err:empty{display:none}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
 .cal button{height:48px;padding:0;border:3px solid transparent;border-radius:12px;background:transparent;font-weight:600;line-height:1.1}
@@ -33,16 +33,12 @@ label{font-weight:500}label input,label textarea{display:block;width:100%;min-he
 .cal .today{text-decoration:underline;text-underline-offset:3px}.cal .sel{border-color:var(--or)}
 .two{display:flex;gap:8px}.two>*{flex:1}.two .miss[aria-pressed=true]{background:#FFD0B3}.two .done[aria-pressed=true]{background:var(--ink);color:#fff}
 .two .btn{min-height:50px;font-size:17px}
-.video{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#0B1328}
-.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.video.tall{width:auto;height:min(46vh,420px);aspect-ratio:9/16;margin:0 auto}
-.video .fb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bl);color:var(--ink);text-align:center;font-size:15px;padding:8px}
-.video .fb svg{width:100%;flex:1;min-height:0}
+.stage{position:relative;border-radius:16px;overflow:hidden;background:var(--bl);color:var(--ink)}.stage svg{display:block;width:100%;height:auto;max-height:38vh}
+.rest .stage{background:#fff}.cap{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:15px}.cap:empty{display:none}
 .bars{display:flex;gap:6px}.bars i{flex:1;height:8px;border-radius:4px;background:#44527A}.rest .bars i{background:#9DB5D4}
 .bars i.on{background:var(--or)}.rest .bars i.on{background:var(--ink)}
 .clock{font:700 min(34vw,150px)/.9 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;color:var(--or)}.rest .clock{color:var(--ink)}
 .soft{color:#D5DEEF}.rest .soft{color:var(--ink)}
 dialog{max-width:340px;border:0;border-radius:18px;padding:20px;color:var(--ink);background:#fff}dialog::backdrop{background:rgba(11,19,40,.6)}
 @media(max-width:350px){#app{padding-inline:14px}.step .val{width:58px}}
-.rest .video{background:var(--bl)}
 dialog h2{margin:0;font:700 30px/1.05 'Barlow Condensed',sans-serif}dialog ol{margin:0;padding-left:22px}dialog li{margin:6px 0}
