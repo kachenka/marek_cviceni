@@ -340,3 +340,18 @@ function render() {
 }
 window.addEventListener('hashchange', () => { open = -1; if (location.hash !== '#kalendar') C.mv = false; render(); scrollTo(0, 0); });
 render();
+
+// Nová verze na webu: prohlížeč i aplikace na ploše drží starou v paměti, proto se při otevření zeptáme serveru.
+// Během tréninku ani psaní se nic neobnovuje.
+async function checkUpdate() {
+  if (window.KB_DEMO || W || document.hidden || !['', '#', '#videa'].includes(location.hash)) return;
+  try {
+    const url = location.pathname, v = ((await (await fetch(url, { cache: 'no-store' })).text()).match(/APP_V = '(\w+)'/) || [])[1];
+    if (!v || v === window.APP_V || sessionStorage.getItem('kettlebell.try') === v) return;
+    sessionStorage.setItem('kettlebell.try', v);
+    await fetch(url, { cache: 'reload' });
+    if (!W) location.reload();
+  } catch {}
+}
+document.addEventListener('visibilitychange', checkUpdate);
+checkUpdate();
