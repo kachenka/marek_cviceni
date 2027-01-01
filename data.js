@@ -35,7 +35,7 @@ const LIB = [
   "n": "Kroužení kolem hlavy",
   "m": "ramena, střed těla",
   "cue": "Chvíli kruž doprava, chvíli doleva. Zpevni břicho a hlavu drž v klidu.",
-  "v": "Sci3lijQBmk",
+  "v": "JWUpKNoYOjU",
   "f": "halo"
  },
  {
@@ -96,3 +96,5 @@ const LIB = [
   "f": "dead"
  }
 ];
+// Vyměněná videa: staré ID → nové. Opraví i seznam cviků, který už má někdo uložený v telefonu.
+const VIDEO_SWAP = { Sci3lijQBmk: 'JWUpKNoYOjU' };
