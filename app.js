@@ -16,7 +16,7 @@ const DEF = () => ({
 });
 let S = DEF();
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.ex) && o.ex.length) S = { ...S, ...o, set: { ...S.set, ...o.set } }; } catch {}
-S.ex = S.ex.map((x) => VIDEO_SWAP[x.v] ? { ...x, v: VIDEO_SWAP[x.v], t: 0, a: 0, b: 0 } : x);
+S.ex = S.ex.map((x) => VIDEO_SWAP[x.v] ? { ...x, ...VIDEO_SWAP[x.v], a: 0, b: 0 } : x);
 let saveFailed = false;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); saveFailed = false; } catch { saveFailed = true; } };
 save();

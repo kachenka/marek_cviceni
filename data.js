@@ -51,7 +51,8 @@ const LIB = [
   "n": "Dead bug s kettlebellem",
   "m": "core, střed těla",
   "cue": "Bedra tiskni k zemi a nohy střídej pomalu.",
-  "v": "iY5ys5BqzH8",
+  "v": "7gR42h6zvIc",
+  "t": 1,
   "f": "bug"
  },
  {
@@ -96,5 +97,5 @@ const LIB = [
   "f": "dead"
  }
 ];
-// Vyměněná videa: staré ID → nové. Opraví i seznam cviků, který už má někdo uložený v telefonu.
-const VIDEO_SWAP = { Sci3lijQBmk: 'JWUpKNoYOjU' };
+// Vyměněná videa: staré ID → nové (t = na výšku). Opraví i seznam cviků, který už má někdo uložený v telefonu.
+const VIDEO_SWAP = { Sci3lijQBmk: { v: 'JWUpKNoYOjU', t: 0 }, iY5ys5BqzH8: { v: '7gR42h6zvIc', t: 1 } };
